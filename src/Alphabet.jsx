@@ -18,7 +18,7 @@ const units = [
  ['О или Ө','У Ө внутри овала есть перекладина. Найдите её в слове шөл. Перекладина меняет букву и может изменить смысл всего слова.',
  'ор · кровать|өр · долг|шөл · суп',
  ['В гостинице вы ищете слово «кровать».','ор','өр','шөл'],
- ['В меню пропущена буква. Напишите целиком ш_л («суп»).','шөл']],
+ ['В меню написано «ш_л» (суп). Введите пропущенную букву или всё слово.','шөл']],
  ['У или Ү','У буквы Ү нижняя черта идёт прямо вниз. У буквы У хвостик уходит влево. На бутылке воды ищите У. Сравните два слова, которые отличаются только первой буквой.',
  'ус · вода|үс · волосы|үнэ · цена',
  ['Какое слово указывает цену товара?','үнэ','ус','үс'],
@@ -55,6 +55,7 @@ function Guide(){
  <p aria-live="polite"><strong lang="mn">{[...word].map((l,n)=>l===letters[i].toLowerCase()?<mark key={n}>{l}</mark>:l)}</strong> — {meaning}</p></details>
 }
 export default function AlphabetLesson({go}){
+ const field=React.useRef(null)
  const [passed,save]=useState(read)
  const [i,set]=useState(passed)
  const [q,phase]=useState(0)
@@ -75,8 +76,20 @@ export default function AlphabetLesson({go}){
  const choices=[...others]
  choices.splice((i+q)%3,0,answer)
  const ok=state==='ok'
+ function edit(letter){
+  const input=field.current
+  let start=input.selectionStart
+  const end=input.selectionEnd
+  if(!letter && start===end) start=Math.max(0,start-1)
+  type(value.slice(0,start)+letter+value.slice(end))
+  check('')
+  requestAnimationFrame(()=>input.setSelectionRange(start+letter.length,start+letter.length))
+ }
  function submit(v){
-  type(v);check(v.trim().toLowerCase()===answer.toLowerCase()?'ok':'wrong')
+  const clean=v.normalize().replace(/[\u200b-\u200d\ufeff]/g,'').trim().toLowerCase()
+  if(!others.length && answer==='шөл' && ['ө','шөл'].includes(clean))v=answer
+
+  type(v);check(v.normalize().trim().toLowerCase()===answer.toLowerCase()?'ok':'wrong')
  }
  function next(){
   if(q<tasks.length)return move(i,q+1)
@@ -98,12 +111,12 @@ export default function AlphabetLesson({go}){
  <p>{prompt}</p>
  {others.length?choices.map(c=><button key={c} lang="mn" disabled={ok} aria-pressed={value===c} onClick={()=>submit(c)}>{c}</button>):
  <form onSubmit={e=>{e.preventDefault();if(!ok)submit(value)}}>
- <input aria-label="Ответ на монгольском" autoComplete="off" disabled={ok} value={value} onChange={e=>{type(e.target.value);check('')}}/>
- {!ok&&<><div>{[...'зшосөуүлцай'].map(l=><button type="button" key={l} onClick={()=>{type(value+l);check('')}}>{l}</button>)}<button type="button" aria-label="Стереть букву" onClick={()=>{type(value.slice(0,-1));check('')}}>⌫</button></div>
+ <input ref={field} spellCheck={false} aria-label="Ответ на монгольском" autoComplete="off" disabled={ok} value={value} onChange={e=>{type(e.target.value);check('')}}/>
+ {!ok&&<><div>{[...'зшосөуүлцай'].map(l=><button type="button" key={l} onClick={()=>edit(l)}>{l}</button>)}<button type="button" aria-label="Стереть букву" onClick={()=>edit('')}>⌫</button></div>
  <button className="primary" disabled={!value.trim()}>Проверить</button></>}
  </form>}
- <div role="status">{ok?'Верно! '+answer:state==='wrong'?'Попробуйте ещё раз. '+(others.length?'Сверьте значение с разбором.':'Проверьте каждую букву и длину гласной.') :''}</div>
- {!ok&&<><button onClick={()=>move(i)}>К разбору</button><button onClick={()=>reveal(!hint)}>{hint?'Скрыть':'Показать ответ'}</button>{hint&&<p>{answer}</p>}</>}
+ <div role="status">{ok?'Верно! '+answer:state==='wrong'?'Попробуйте ещё раз. '+(others.length?'Сверьте значение с разбором.':answer==='шөл'?'В середине нужна Ө с перекладиной. Можно ввести только её.':'Проверьте каждую букву и длину гласной.') :''}</div>
+ {!ok&&<><button onClick={()=>move(i)}>К разбору</button><button onClick={()=>reveal(!hint)}>{hint?'Скрыть':'Показать ответ'}</button>{hint&&!ok&&<p>Ответ для сверки — {answer}</p>}</>}
  </>}
  {(!q||ok)&&<button className="primary" onClick={next}>{!q?'К практике':q<tasks.length?'Дальше':i===5?'Завершить урок':'Следующий шаг'} →</button>}
  </section><Guide/><p className="abcNote">Практика чтения и письма. Звуковые подсказки приблизительны. Озвучка пока недоступна.</p>

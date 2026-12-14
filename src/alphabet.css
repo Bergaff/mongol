@@ -17,3 +17,4 @@
 .abc mark{color:#98451e;background:#fae3c9}
 .abc summary{cursor:pointer;font-weight:bold}
 .abc details[open] summary{margin-bottom:16px}
+.abc .responses{display:grid;gap:6px;margin:16px 0}.abc .responses button{text-align:left}.abc progress{accent-color:#254634;width:75%}.abc form button{margin:4px}
